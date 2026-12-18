@@ -7,6 +7,9 @@ import (
 )
 
 func LocalBin() (string, error) {
+	if value := strings.TrimSpace(os.Getenv("NVIMWIZ_BIN_DIR")); value != "" {
+		return filepath.Abs(value)
+	}
 	h, err := os.UserHomeDir()
 	if err != nil {
 		return "", err

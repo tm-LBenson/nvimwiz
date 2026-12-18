@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"time"
 
 	"github.com/gdamore/tcell/v2"
@@ -27,8 +28,8 @@ type itemRef struct {
 }
 
 type Wizard struct {
-	app   *tview.Application
-	pages *tview.Pages
+	app          *tview.Application
+	pages        *tview.Pages
 	applyButtons *tview.Pages
 
 	cat catalog.Catalog
@@ -61,6 +62,7 @@ type Wizard struct {
 
 	taskState        *tasks.State
 	applyFailedIndex int
+	applyCancel      context.CancelFunc
 }
 
 func New(app *tview.Application) (*Wizard, error) {
@@ -94,11 +96,13 @@ func (w *Wizard) Run() error {
 	w.pages.AddPage("features", w.pageFeatures(), true, false)
 	w.pages.AddPage("summary", w.pageSummary(), true, false)
 	w.pages.AddPage("apply", w.pageApply(), true, false)
+	w.pages.AddPage("backups", w.pageBackups(), true, false)
+	w.pages.AddPage("updates", w.pageUpdates(), true, false)
 
 	w.app.SetRoot(w.pages, true)
 	w.app.SetInputCapture(func(ev *tcell.EventKey) *tcell.EventKey {
 		if ev.Key() == tcell.KeyCtrlC {
-			w.app.Stop()
+			w.stop()
 			return nil
 		}
 		return ev
@@ -113,7 +117,7 @@ func (w *Wizard) gotoPage(name string) {
 	w.pages.SwitchToPage(name)
 }
 func (w *Wizard) applyPreset(presetID string) {
-	preset, ok := w.cat.Presets[presetID]
+	_, ok := w.cat.Presets[presetID]
 	if !ok {
 		return
 	}
@@ -124,12 +128,22 @@ func (w *Wizard) applyPreset(presetID string) {
 	if w.p.Choices == nil {
 		w.p.Choices = map[string]string{}
 	}
-	for featureID, enabled := range preset.Features {
-		w.p.Features[featureID] = enabled
-	}
-	for choiceKey, choiceValue := range preset.Choices {
-		w.p.Choices[choiceKey] = choiceValue
-	}
+	w.p.ApplyPreset(w.cat, presetID)
 	w.p.Normalize(w.cat)
-	_ = profile.Save(w.p)
+	w.saveProfile()
+}
+
+func (w *Wizard) stop() {
+	if w.applyCancel != nil {
+		w.applyCancel()
+	}
+	w.app.Stop()
+}
+
+func (w *Wizard) saveProfile() bool {
+	if err := profile.Save(w.p); err != nil {
+		w.message("Could not save your choices", err.Error())
+		return false
+	}
+	return true
 }

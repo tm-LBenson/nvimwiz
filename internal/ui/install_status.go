@@ -167,6 +167,8 @@ func installCommandForFeature(featureID string) string {
 		return "rg"
 	case "install.fd":
 		return "fd"
+	case "install.treesitter":
+		return "tree-sitter"
 	default:
 		return ""
 	}

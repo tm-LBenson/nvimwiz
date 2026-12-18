@@ -120,7 +120,7 @@ local function show()
 	end
 
 	local function explore()
-		vim.cmd("Explore " .. dir)
+		vim.cmd("Explore " .. vim.fn.fnameescape(dir))
 	end
 
 	local function quit()

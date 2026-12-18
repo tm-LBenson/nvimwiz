@@ -27,16 +27,29 @@ func (w *Wizard) pageApply() tview.Primitive {
 	w.progressView.SetTitle("Progress")
 
 	buttonsNormal := tview.NewForm()
-	buttonsNormal.AddButton("Back", func() { w.gotoPage("summary") })
+	buttonsNormal.AddButton("Back", func() {
+		if atomic.LoadInt32(&applyRunning) == 0 {
+			w.gotoPage("summary")
+		}
+	})
 	buttonsNormal.AddButton("Run again", func() { w.startApply() })
-	buttonsNormal.AddButton("Quit", func() { w.app.Stop() })
+	buttonsNormal.AddButton("Cancel", func() {
+		if w.applyCancel != nil {
+			w.applyCancel()
+		}
+	})
+	buttonsNormal.AddButton("Quit", func() { w.stop() })
 	buttonsNormal.SetButtonsAlign(tview.AlignCenter)
 
 	buttonsFailed := tview.NewForm()
-	buttonsFailed.AddButton("Back", func() { w.gotoPage("summary") })
+	buttonsFailed.AddButton("Back", func() {
+		if atomic.LoadInt32(&applyRunning) == 0 {
+			w.gotoPage("summary")
+		}
+	})
 	buttonsFailed.AddButton("Retry failed", func() { w.retryFailedApply() })
 	buttonsFailed.AddButton("Run again", func() { w.startApply() })
-	buttonsFailed.AddButton("Quit", func() { w.app.Stop() })
+	buttonsFailed.AddButton("Quit", func() { w.stop() })
 	buttonsFailed.SetButtonsAlign(tview.AlignCenter)
 
 	w.applyButtons = tview.NewPages()
@@ -118,11 +131,11 @@ func (w *Wizard) startApplyFrom(startIndex int, reset bool) {
 	w.progressView.SetText(fmt.Sprintf("%d/%d", startIndex, total))
 
 	ctx, cancel := context.WithCancel(context.Background())
-	_ = cancel
+	w.applyCancel = cancel
 
 	logFn := func(msg string) {
 		w.app.QueueUpdateDraw(func() {
-			fmt.Fprintln(w.logView, strings.TrimRight(msg, "\n"))
+			fmt.Fprintln(w.logView, tview.Escape(strings.TrimRight(msg, "\n")))
 			w.logView.ScrollToEnd()
 		})
 	}
@@ -135,11 +148,13 @@ func (w *Wizard) startApplyFrom(startIndex int, reset bool) {
 
 	go func(startAt int, total int) {
 		defer atomic.StoreInt32(&applyRunning, 0)
+		defer cancel()
 		start := time.Now()
 		st, failedAt, err := tasks.RunFrom(ctx, w.taskPlan, w.taskState, startAt, logFn, progressFn)
 		dur := time.Since(start).Round(time.Second)
 		w.app.QueueUpdateDraw(func() {
 			w.taskState = st
+			w.applyCancel = nil
 			if err != nil {
 				w.applyFailedIndex = failedAt
 				w.showApplyButtonsFailed(true)

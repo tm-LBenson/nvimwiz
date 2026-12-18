@@ -77,6 +77,13 @@ func copyDir(src, dst string, ignore map[string]bool) error {
 		if entry.IsDir() {
 			return os.MkdirAll(target, 0o755)
 		}
+		if entry.Type()&os.ModeSymlink != 0 {
+			link, err := os.Readlink(path)
+			if err != nil {
+				return err
+			}
+			return os.Symlink(link, target)
+		}
 		return copyFile(path, target)
 	})
 }

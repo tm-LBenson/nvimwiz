@@ -29,6 +29,16 @@ func findFile(root, name string) (string, error) {
 }
 
 func replaceSymlink(linkPath, target string) error {
-	_ = os.Remove(linkPath)
-	return os.Symlink(target, linkPath)
+	f, err := os.CreateTemp(filepath.Dir(linkPath), ".nvimwiz-link-")
+	if err != nil {
+		return err
+	}
+	staged := f.Name()
+	f.Close()
+	os.Remove(staged)
+	defer os.Remove(staged)
+	if err := os.Symlink(target, staged); err != nil {
+		return err
+	}
+	return os.Rename(staged, linkPath)
 }

@@ -17,6 +17,8 @@ func installCommandName(featureID string) (string, bool) {
 		return "rg", true
 	case "install.fd":
 		return "fd", true
+	case "install.treesitter":
+		return "tree-sitter", true
 	default:
 		return "", false
 	}

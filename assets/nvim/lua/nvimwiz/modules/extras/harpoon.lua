@@ -4,6 +4,7 @@ function M.spec()
   return {
     {
       "ThePrimeagen/harpoon",
+      branch = "master",
       dependencies = { "nvim-lua/plenary.nvim" },
       config = function()
         local ok, harpoon = pcall(require, "harpoon")
@@ -11,7 +12,6 @@ function M.spec()
           return
         end
 
-        -- Harpoon v1 uses harpoon.mark + harpoon.ui modules.
         harpoon.setup({})
 
         local mark_ok, mark = pcall(require, "harpoon.mark")

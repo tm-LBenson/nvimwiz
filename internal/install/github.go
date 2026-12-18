@@ -9,15 +9,29 @@ import (
 	"time"
 )
 
-type ghAsset struct {
+type Asset struct {
+	Digest             string `json:"digest"`
 	Name               string `json:"name"`
 	BrowserDownloadURL string `json:"browser_download_url"`
 }
 
-type ghRelease struct {
-	TagName string    `json:"tag_name"`
-	Body    string    `json:"body"`
-	Assets  []ghAsset `json:"assets"`
+type Release struct {
+	HTMLURL    string    `json:"html_url"`
+	Prerelease bool      `json:"prerelease"`
+	Draft      bool      `json:"draft"`
+	TagName    string    `json:"tag_name"`
+	Body       string    `json:"body"`
+	Assets     []ghAsset `json:"assets"`
+}
+
+type ghAsset = Asset
+type ghRelease = Release
+
+var ErrNoRelease = errors.New("no published release yet")
+var httpClient = &http.Client{Timeout: 5 * time.Minute}
+
+func LatestRelease(ctx context.Context, owner, repo string) (Release, error) {
+	return fetchLatestRelease(ctx, owner, repo)
 }
 
 func fetchLatestRelease(ctx context.Context, owner, repo string) (ghRelease, error) {
@@ -42,14 +56,18 @@ func fetchLatestRelease(ctx context.Context, owner, repo string) (ghRelease, err
 		req.Header.Set("Accept", "application/vnd.github+json")
 		req.Header.Set("User-Agent", "nvimwiz")
 
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := httpClient.Do(req)
 		if err != nil {
 			lastErr = err
 			continue
 		}
 
+		if resp.StatusCode == http.StatusNotFound {
+			resp.Body.Close()
+			return ghRelease{}, ErrNoRelease
+		}
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			// Retry transient errors.
+
 			retryable := resp.StatusCode >= 500 || resp.StatusCode == 429
 			_ = resp.Body.Close()
 			lastErr = fmt.Errorf("github api error: status %d", resp.StatusCode)

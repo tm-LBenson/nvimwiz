@@ -3,11 +3,24 @@ package install
 import (
 	"archive/tar"
 	"compress/gzip"
+	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
+
+func archiveName(name string) (string, error) {
+	if strings.Contains(name, "\\") || path.IsAbs(name) {
+		return "", fmt.Errorf("unsafe archive path: %q", name)
+	}
+	clean := path.Clean(name)
+	if clean == ".." || strings.HasPrefix(clean, "../") || !filepath.IsLocal(filepath.FromSlash(clean)) {
+		return "", fmt.Errorf("unsafe archive path: %q", name)
+	}
+	return clean, nil
+}
 
 func extractTarGz(src, dest string) (string, error) {
 	f, err := os.Open(src)
@@ -20,10 +33,15 @@ func extractTarGz(src, dest string) (string, error) {
 		return "", err
 	}
 	defer gz.Close()
+	root, err := os.OpenRoot(dest)
+	if err != nil {
+		return "", err
+	}
+	defer root.Close()
 	tr := tar.NewReader(gz)
-
 	top := ""
-	for {
+	var total int64
+	for count := 0; ; count++ {
 		h, err := tr.Next()
 		if err == io.EOF {
 			break
@@ -31,50 +49,78 @@ func extractTarGz(src, dest string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		name := filepath.Clean(h.Name)
-		name = strings.TrimPrefix(name, string(filepath.Separator))
-		if name == "." || name == "" {
+		if count > 200000 {
+			return "", fmt.Errorf("archive contains too many files")
+		}
+		name, err := archiveName(h.Name)
+		if err != nil {
+			return "", err
+		}
+		if name == "." {
 			continue
 		}
-		if strings.HasPrefix(name, ".."+string(filepath.Separator)) {
-			continue
-		}
+		first := strings.Split(name, "/")[0]
 		if top == "" {
-			parts := strings.Split(name, string(filepath.Separator))
-			if len(parts) > 0 {
-				top = parts[0]
-			}
+			top = first
+		} else if first != top {
+			return "", fmt.Errorf("archive must contain one top-level folder")
 		}
-
-		target := filepath.Join(dest, name)
+		local := filepath.FromSlash(name)
+		mode := os.FileMode(h.Mode) & 0777
 		switch h.Typeflag {
 		case tar.TypeDir:
-			if err := os.MkdirAll(target, os.FileMode(h.Mode)); err != nil {
+			if err := root.MkdirAll(local, mode|0700); err != nil {
 				return "", err
 			}
 		case tar.TypeReg:
-			if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			total += h.Size
+			if h.Size < 0 || total > 2<<30 {
+				return "", fmt.Errorf("archive is too large")
+			}
+			if err := root.MkdirAll(filepath.Dir(local), 0755); err != nil {
 				return "", err
 			}
-			out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, os.FileMode(h.Mode))
+			out, err := root.OpenFile(local, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
 			if err != nil {
 				return "", err
 			}
-			if _, err := io.Copy(out, tr); err != nil {
-				out.Close()
-				return "", err
+			_, copyErr := io.Copy(out, tr)
+			closeErr := out.Close()
+			if copyErr != nil {
+				return "", copyErr
 			}
-			out.Close()
+			if closeErr != nil {
+				return "", closeErr
+			}
 		case tar.TypeSymlink:
-			if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			if _, err := archiveName(path.Join(path.Dir(name), h.Linkname)); err != nil || path.IsAbs(h.Linkname) || strings.Contains(h.Linkname, "\\") {
+				return "", fmt.Errorf("unsafe archive link: %q", h.Linkname)
+			}
+			if err := root.MkdirAll(filepath.Dir(local), 0755); err != nil {
 				return "", err
 			}
-			_ = os.Remove(target)
-			if err := os.Symlink(h.Linkname, target); err != nil {
+			if err := root.Symlink(h.Linkname, local); err != nil {
+				return "", err
+			}
+		case tar.TypeLink:
+			target, err := archiveName(h.Linkname)
+			if err != nil {
+				return "", err
+			}
+			if err := root.MkdirAll(filepath.Dir(local), 0755); err != nil {
+				return "", err
+			}
+			if err := root.Link(filepath.FromSlash(target), local); err != nil {
 				return "", err
 			}
 		default:
+			return "", fmt.Errorf("unsupported archive entry: %s", name)
 		}
+	}
+	if top == "" {
+		return "", fmt.Errorf("archive is empty")
 	}
 	return top, nil
 }
+
+func ExtractArchive(src, dest string) (string, error) { return extractTarGz(src, dest) }

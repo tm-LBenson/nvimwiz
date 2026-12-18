@@ -24,7 +24,7 @@ func parseChecksumFile(path string) (map[string]string, error) {
 			continue
 		}
 		h := strings.TrimSpace(fields[0])
-		name := strings.TrimSpace(fields[len(fields)-1])
+		name := strings.TrimPrefix(strings.TrimSpace(fields[len(fields)-1]), "*")
 		m[name] = h
 	}
 	if err := s.Err(); err != nil {

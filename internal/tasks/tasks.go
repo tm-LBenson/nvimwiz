@@ -3,9 +3,13 @@ package tasks
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
 
 	"nvimwiz/internal/catalog"
 	"nvimwiz/internal/install"
@@ -25,7 +29,44 @@ type Task struct {
 }
 
 func Plan(p profile.Profile, cat catalog.Catalog) []Task {
-	plan := []Task{}
+	p.Normalize(cat)
+	plan := []Task{{Name: "Check requirements", Run: func(ctx context.Context, st *State, log func(string)) error {
+		if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
+			return fmt.Errorf("use Linux, macOS, or Windows with WSL")
+		}
+		required := []string{}
+		if p.Features["config.lazysync"] {
+			required = append(required, "git")
+			if p.Features["core.treesitter"] {
+				required = append(required, "cc", "curl", "tar")
+			}
+			if p.Features["lsp.typescript"] || p.Features["lsp.python"] || p.Features["lsp.web"] || p.Features["extra.emmet"] || p.Features["lsp.bash"] {
+				required = append(required, "node", "npm")
+			}
+			if p.Features["lsp.go"] {
+				required = append(required, "go")
+			}
+		}
+		missing := []string{}
+		for _, name := range required {
+			if _, err := exec.LookPath(name); err != nil {
+				missing = append(missing, name)
+			}
+		}
+		if len(missing) > 0 {
+			return fmt.Errorf("install these requirements first: %s. See the README for commands for your computer", strings.Join(missing, ", "))
+		}
+		if p.Features["config.lazysync"] && !p.Features["install.neovim"] {
+			bin, err := exec.LookPath("nvim")
+			if err != nil {
+				return fmt.Errorf("enable Neovim in the Install category to install it")
+			}
+			if err := install.CheckNeovim(ctx, bin); err != nil {
+				return err
+			}
+		}
+		return nil
+	}}}
 
 	if p.Features["install.neovim"] {
 		plan = append(plan, Task{
@@ -69,6 +110,13 @@ func Plan(p profile.Profile, cat catalog.Catalog) []Task {
 		})
 	}
 
+	if p.Features["install.treesitter"] {
+		plan = append(plan, Task{Name: "Install syntax parser tools", Run: func(ctx context.Context, st *State, log func(string)) error {
+			_, err := install.InstallTreeSitter(ctx, p.Verify, log)
+			return err
+		}})
+	}
+
 	if p.Features["config.write"] {
 		plan = append(plan, Task{
 			Name: "Write Neovim config",
@@ -80,8 +128,6 @@ func Plan(p profile.Profile, cat catalog.Catalog) []Task {
 		})
 	}
 
-	// This is safe to run for both default and safe builds.
-	// For safe builds we MUST set NVIM_APPNAME so Neovim uses the correct config/runtimepath.
 	if p.Features["config.lazysync"] && p.Features["config.write"] {
 		plan = append(plan, Task{
 			Name: "Sync plugins",
@@ -103,20 +149,23 @@ func Plan(p profile.Profile, cat catalog.Catalog) []Task {
 				}
 				headless := filepath.Join(cfgDir, "nvimwiz_headless_init.vim")
 
-				cmd := exec.CommandContext(ctx,
+				syncCtx, cancel := context.WithTimeout(ctx, 15*time.Minute)
+				defer cancel()
+				cmd := exec.CommandContext(syncCtx,
 					bin,
 					"--headless",
 					"-u", headless,
-					"+Lazy sync",
-					"+qa",
 				)
 
-				// Critical: ensure runtimepath/stdpath("config") points at the correct app.
 				cmd.Env = append(os.Environ(), "NVIM_APPNAME="+p.EffectiveAppName())
 
-				b, err := cmd.CombinedOutput()
-				if log != nil && len(b) > 0 {
-					log(string(b))
+				output := &lineOutput{log: log}
+				cmd.Stdout = output
+				cmd.Stderr = output
+				err = cmd.Run()
+				output.Flush()
+				if syncCtx.Err() != nil {
+					return fmt.Errorf("setup stopped: %w", syncCtx.Err())
 				}
 				return err
 			},

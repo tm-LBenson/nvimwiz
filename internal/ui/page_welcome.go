@@ -6,7 +6,7 @@ func (w *Wizard) pageWelcome() tview.Primitive {
 	tv := tview.NewTextView()
 	tv.SetDynamicColors(true)
 	tv.SetTextAlign(tview.AlignLeft)
-	tv.SetText("nvimwiz\n\nA setup wizard for a modular Neovim config.\n\nPress Start to configure presets and features.")
+	tv.SetText("nvimwiz\n\nChoose the tools and features you want in Neovim.\n\nStart with a preset, browse the available features, then Apply your choices. Your default setup stays separate from any Neovim configuration you already have.\n\nUse Tab to move, arrow keys to choose, and Enter to select.")
 	tv.SetBorder(true)
 	tv.SetTitle("Welcome")
 
@@ -14,8 +14,9 @@ func (w *Wizard) pageWelcome() tview.Primitive {
 	form.AddButton("Start", func() {
 		w.gotoPage("settings")
 	})
+	form.AddButton("Updates", func() { w.gotoPage("updates") })
 	form.AddButton("Quit", func() {
-		w.app.Stop()
+		w.stop()
 	})
 	form.SetButtonsAlign(tview.AlignCenter)
 

@@ -1,35 +1,14 @@
 package assets
 
 import (
-	"errors"
-	"os"
-	"path/filepath"
+	"io/fs"
+	bundled "nvimwiz/assets"
 )
 
-func FindNvimAssets() (string, error) {
-	if v := os.Getenv("NVIMWIZ_ASSETS"); v != "" {
-		p := filepath.Join(v, "nvim")
-		if isDir(p) {
-			return p, nil
-		}
-	}
-	if isDir(filepath.Join("assets", "nvim")) {
-		return filepath.Join("assets", "nvim"), nil
-	}
-	exe, err := os.Executable()
-	if err == nil {
-		p := filepath.Join(filepath.Dir(exe), "assets", "nvim")
-		if isDir(p) {
-			return p, nil
-		}
-	}
-	return "", errors.New("assets not found")
-}
-
-func isDir(p string) bool {
-	s, err := os.Stat(p)
+func Nvim() fs.FS {
+	files, err := fs.Sub(bundled.Nvim, "nvim")
 	if err != nil {
-		return false
+		panic(err)
 	}
-	return s.IsDir()
+	return files
 }

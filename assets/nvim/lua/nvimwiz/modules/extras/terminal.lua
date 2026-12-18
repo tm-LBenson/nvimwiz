@@ -20,11 +20,9 @@ function M.spec()
           shade_terminals = true,
         })
 
-        -- Toggle a bottom terminal split.
         vim.keymap.set({ "n", "t" }, "<leader>tt", "<cmd>ToggleTerm direction=horizontal<cr>", { desc = "Toggle terminal" })
 
-        -- Exit terminal mode (use double-esc to avoid breaking terminal apps).
-        vim.keymap.set("t", "<esc><esc>", [[<C-\\><C-n>]], { desc = "Exit terminal mode" })
+        vim.keymap.set("t", "<esc><esc>", [[<C-\><C-n>]], { desc = "Exit terminal mode" })
       end,
     },
   }

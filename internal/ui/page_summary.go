@@ -7,7 +7,7 @@ import (
 
 	"github.com/rivo/tview"
 
-	"nvimwiz/internal/profile"
+	"nvimwiz/internal/nvimcfg"
 	"nvimwiz/internal/tasks"
 )
 
@@ -22,11 +22,15 @@ func (w *Wizard) pageSummary() tview.Primitive {
 	buttons := tview.NewForm()
 	buttons.AddButton("Back", func() { w.gotoPage("features") })
 	buttons.AddButton("Apply", func() {
-		w.gotoPage("apply")
-		w.startApply()
+		apply := func() { w.gotoPage("apply"); w.startApply() }
+		if w.p.Target == "default" && w.p.ConfigMode == "managed" {
+			w.confirm("Replace regular setup", "Your current Neovim configuration will be backed up before replacement. Continue?", apply)
+		} else {
+			apply()
+		}
 	})
-	buttons.AddButton("Save", func() { _ = profile.Save(w.p) })
-	buttons.AddButton("Quit", func() { w.app.Stop() })
+	buttons.AddButton("Save", func() { w.saveProfile() })
+	buttons.AddButton("Quit", func() { w.stop() })
 	buttons.SetButtonsAlign(tview.AlignCenter)
 
 	flex := tview.NewFlex().SetDirection(tview.FlexRow)
@@ -45,6 +49,10 @@ func (w *Wizard) renderSummary() {
 	w.taskPlan = tasks.Plan(w.p, w.cat)
 
 	lines := []string{}
+	lines = append(lines, "Profile: "+w.p.Name)
+	if dir, err := nvimcfg.ConfigDirForProfile(w.p); err == nil {
+		lines = append(lines, "Save to: "+dir)
+	}
 	lines = append(lines, "Preset: "+w.p.Preset)
 	lines = append(lines, "Config mode: "+w.p.ConfigMode)
 	lines = append(lines, "Verify: "+w.p.Verify)
@@ -70,7 +78,7 @@ func (w *Wizard) renderSummary() {
 	}
 	sort.Strings(fids)
 	for _, id := range fids {
-		lines = append(lines, " - "+id)
+		lines = append(lines, " - "+w.cat.Features[id].Title)
 	}
 
 	lines = append(lines, "")

@@ -138,7 +138,7 @@ func (w *Wizard) pageSettings() tview.Primitive {
 	attachSettingsHelp(w, fields, "profile")
 	track("profile", "Profile")
 
-	targetLabels := []string{"safe build (recommended)", "system config"}
+	targetLabels := []string{"separate setup (recommended)", "replace my regular setup"}
 	targetIndex := 0
 	if strings.ToLower(strings.TrimSpace(w.p.Target)) == "default" {
 		targetIndex = 1
@@ -153,7 +153,7 @@ func (w *Wizard) pageSettings() tview.Primitive {
 			w.p.Target = "safe"
 		}
 		w.p.Normalize(w.cat)
-		_ = profile.Save(w.p)
+		w.saveProfile()
 		w.pages.RemovePage("settings")
 		w.pages.AddPage("settings", w.pageSettings(), true, false)
 		w.pages.SwitchToPage("settings")
@@ -166,7 +166,7 @@ func (w *Wizard) pageSettings() tview.Primitive {
 		fields.AddInputField("Build name", w.p.AppName, fieldWidth, nil, func(text string) {
 			w.p.AppName = strings.TrimSpace(text)
 			w.p.Normalize(w.cat)
-			_ = profile.Save(w.p)
+			w.saveProfile()
 			w.showSettingsFieldHelp("build_name")
 		})
 		attachSettingsHelp(w, fields, "build_name")
@@ -209,7 +209,7 @@ func (w *Wizard) pageSettings() tview.Primitive {
 		w.p.Preset = presetID
 		w.p.Normalize(w.cat)
 		w.applyPreset(presetID)
-		_ = profile.Save(w.p)
+		w.saveProfile()
 
 		w.pages.RemovePage("features")
 		w.pages.AddPage("features", w.pageFeatures(), true, false)
@@ -235,7 +235,7 @@ func (w *Wizard) pageSettings() tview.Primitive {
 				w.p.ConfigMode = "managed"
 			}
 			w.p.Normalize(w.cat)
-			_ = profile.Save(w.p)
+			w.saveProfile()
 			w.showSettingsFieldHelp("config_mode")
 		})
 		attachSettingsHelp(w, fields, "config_mode")
@@ -245,7 +245,7 @@ func (w *Wizard) pageSettings() tview.Primitive {
 	fields.AddInputField("Projects dir", w.p.ProjectsDir, fieldWidth, nil, func(text string) {
 		w.p.ProjectsDir = strings.TrimSpace(text)
 		w.p.Normalize(w.cat)
-		_ = profile.Save(w.p)
+		w.saveProfile()
 		w.showSettingsFieldHelp("projects_dir")
 	})
 	attachSettingsHelp(w, fields, "projects_dir")
@@ -254,7 +254,7 @@ func (w *Wizard) pageSettings() tview.Primitive {
 	fields.AddInputField("Leader", w.p.Leader, fieldWidth, nil, func(text string) {
 		w.p.Leader = text
 		w.p.Normalize(w.cat)
-		_ = profile.Save(w.p)
+		w.saveProfile()
 		w.showSettingsFieldHelp("leader")
 	})
 	attachSettingsHelp(w, fields, "leader")
@@ -263,7 +263,7 @@ func (w *Wizard) pageSettings() tview.Primitive {
 	fields.AddInputField("Local leader", w.p.LocalLeader, fieldWidth, nil, func(text string) {
 		w.p.LocalLeader = text
 		w.p.Normalize(w.cat)
-		_ = profile.Save(w.p)
+		w.saveProfile()
 		w.showSettingsFieldHelp("local_leader")
 	})
 	attachSettingsHelp(w, fields, "local_leader")
@@ -285,7 +285,7 @@ func (w *Wizard) pageSettings() tview.Primitive {
 			w.p.Verify = verifyLabels[index]
 		}
 		w.p.Normalize(w.cat)
-		_ = profile.Save(w.p)
+		w.saveProfile()
 		w.showSettingsFieldHelp("verify")
 	})
 	attachSettingsHelp(w, fields, "verify")
@@ -293,20 +293,20 @@ func (w *Wizard) pageSettings() tview.Primitive {
 
 	buttons := tview.NewForm()
 	buttons.AddButton("Back", func() { w.gotoPage("welcome") })
-	buttons.AddButton("Save", func() {
-		w.p.Normalize(w.cat)
-		_ = profile.Save(w.p)
-		w.updateSettingsInfo()
-	})
 	buttons.AddButton("Profiles", func() {
 		w.openProfilesManager()
 	})
-	buttons.AddButton("Show System", func() {
+	buttons.AddButton("Backups", func() {
+		w.pages.RemovePage("backups")
+		w.pages.AddPage("backups", w.pageBackups(), true, false)
+		w.gotoPage("backups")
+	})
+	buttons.AddButton("Requirements", func() {
 		w.showSystemModal()
 	})
 	buttons.AddButton("Next", func() {
 		w.p.Normalize(w.cat)
-		_ = profile.Save(w.p)
+		w.saveProfile()
 		w.gotoPage("features")
 	})
 	buttons.SetButtonsAlign(tview.AlignCenter)
@@ -317,7 +317,7 @@ func (w *Wizard) pageSettings() tview.Primitive {
 
 	left := tview.NewFlex().SetDirection(tview.FlexRow)
 	left.AddItem(fields, 0, 1, true)
-	left.AddItem(buttons, 3, 0, false)
+	left.AddItem(buttons, 7, 0, false)
 
 	main := tview.NewFlex()
 	main.AddItem(left, 0, 2, true)

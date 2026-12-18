@@ -7,7 +7,6 @@ import (
 	"github.com/rivo/tview"
 
 	"nvimwiz/internal/catalog"
-	"nvimwiz/internal/profile"
 )
 
 func (w *Wizard) openPicker(it itemRef, tableRow int) {
@@ -141,7 +140,7 @@ func (w *Wizard) applyPickerSelection(it itemRef, picked string) {
 			if o.Title == picked {
 				w.p.Choices[it.ID] = o.ID
 				w.p.Normalize(w.cat)
-				_ = profile.Save(w.p)
+				w.saveProfile()
 				return
 			}
 		}
@@ -149,13 +148,13 @@ func (w *Wizard) applyPickerSelection(it itemRef, picked string) {
 	}
 
 	if strings.EqualFold(w.currentCategory, "Install") {
-		w.p.Features[it.ID] = picked != "Skip"
+		w.p.SetFeature(w.cat, it.ID, picked != "Skip")
 	} else {
-		w.p.Features[it.ID] = picked == "Enable"
+		w.p.SetFeature(w.cat, it.ID, picked == "Enable")
 	}
 
 	w.p.Normalize(w.cat)
-	_ = profile.Save(w.p)
+	w.saveProfile()
 }
 
 func findChoiceOption(ch catalog.Choice, id string) (catalog.ChoiceOption, bool) {

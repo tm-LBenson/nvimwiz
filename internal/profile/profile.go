@@ -100,9 +100,7 @@ func LoadByName(name string, cat catalog.Catalog) (Profile, bool, error) {
 
 	var p Profile
 	if err := json.Unmarshal(b, &p); err != nil {
-		p = Default(cat)
-		p.Name = name
-		return p, true, nil
+		return Profile{}, false, fmt.Errorf("could not read profile %s: %w", path, err)
 	}
 
 	p.Name = name
@@ -517,23 +515,25 @@ func (p *Profile) Normalize(cat catalog.Catalog) {
 
 	if p.Target == "safe" {
 		p.AppName = sanitizeAppName(p.AppName)
-		if p.AppName == "" || p.AppName == "nvim" {
+		if p.AppName == "" || p.AppName == "nvim" || p.AppName == "nvimwiz" {
 			p.AppName = defaultAppName(p.Name)
 		}
 	} else {
 		p.AppName = "nvim"
 	}
 
-	for featureID, enabled := range p.Features {
-		if !enabled {
-			continue
-		}
-		feature, ok := cat.Features[featureID]
-		if !ok {
-			continue
-		}
-		for _, requiredID := range feature.Requires {
-			p.Features[requiredID] = true
+	for changed := true; changed; {
+		changed = false
+		for id, enabled := range p.Features {
+			if !enabled {
+				continue
+			}
+			for _, required := range cat.Features[id].Requires {
+				if !p.Features[required] {
+					p.Features[required] = true
+					changed = true
+				}
+			}
 		}
 	}
 }
@@ -543,7 +543,7 @@ func (p Profile) EffectiveAppName() string {
 		return "nvim"
 	}
 	app := sanitizeAppName(p.AppName)
-	if app == "" || app == "nvim" {
+	if app == "" || app == "nvim" || app == "nvimwiz" {
 		return defaultAppName(p.Name)
 	}
 	return app
@@ -733,4 +733,46 @@ func ensureDefaultProfile(cat catalog.Catalog) error {
 	p.Name = "default"
 	p.Normalize(cat)
 	return SaveAs("default", p)
+}
+
+func (p *Profile) ApplyPreset(cat catalog.Catalog, id string) {
+	preset, ok := cat.Presets[id]
+	if !ok {
+		return
+	}
+	p.Preset = id
+	p.Features = map[string]bool{}
+	p.Choices = map[string]string{}
+	for key, feature := range cat.Features {
+		p.Features[key] = feature.Category == "Install" && feature.Default || strings.HasPrefix(key, "config.") && feature.Default
+	}
+	for key, value := range preset.Features {
+		p.Features[key] = value
+	}
+	for key, value := range preset.Choices {
+		p.Choices[key] = value
+	}
+	p.Normalize(cat)
+}
+
+func (p *Profile) SetFeature(cat catalog.Catalog, id string, enabled bool) {
+	p.Features[id] = enabled
+	if !enabled {
+		for changed := true; changed; {
+			changed = false
+			for key, feature := range cat.Features {
+				if !p.Features[key] {
+					continue
+				}
+				for _, required := range feature.Requires {
+					if !p.Features[required] {
+						p.Features[key] = false
+						changed = true
+						break
+					}
+				}
+			}
+		}
+	}
+	p.Normalize(cat)
 }

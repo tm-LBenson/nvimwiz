@@ -18,7 +18,7 @@ func downloadFile(ctx context.Context, url, dst string) error {
 
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		if attempt > 1 {
-			// Exponential backoff: 1s, 2s, 4s...
+
 			backoff := time.Second * time.Duration(1<<(attempt-2))
 			select {
 			case <-time.After(backoff):
@@ -36,7 +36,7 @@ func downloadFile(ctx context.Context, url, dst string) error {
 		}
 		req.Header.Set("User-Agent", "nvimwiz")
 
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := httpClient.Do(req)
 		if err != nil {
 			lastErr = err
 			continue
@@ -56,7 +56,10 @@ func downloadFile(ctx context.Context, url, dst string) error {
 			}
 			defer f.Close()
 
-			if _, err := io.Copy(f, resp.Body); err != nil {
+			if size, err := io.Copy(f, io.LimitReader(resp.Body, (1<<30)+1)); err != nil || size > 1<<30 {
+				if err == nil {
+					err = fmt.Errorf("download exceeds 1 GB")
+				}
 				lastErr = err
 				return
 			}
@@ -81,7 +84,6 @@ func downloadFile(ctx context.Context, url, dst string) error {
 			return nil
 		}
 
-		// Only retry on transient HTTP errors (5xx) and rate limiting (429).
 		if he, ok := lastErr.(*httpError); ok {
 			if he.StatusCode < 500 && he.StatusCode != 429 {
 				return lastErr

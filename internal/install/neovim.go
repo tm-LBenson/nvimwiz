@@ -78,7 +78,9 @@ func InstallNeovim(ctx context.Context, verify string, log func(string)) (string
 	}
 
 	targetDir := filepath.Join(workRoot, rel.TagName)
-	_ = os.RemoveAll(targetDir)
+	if err := os.RemoveAll(targetDir); err != nil {
+		return "", err
+	}
 	if err := os.Rename(srcDir, targetDir); err != nil {
 		_ = os.RemoveAll(extractTmp)
 		return "", err
@@ -112,7 +114,10 @@ func localNvimRoot() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(h, ".local", "nvim"), nil
+	if base := os.Getenv("XDG_DATA_HOME"); base != "" {
+		return filepath.Join(base, "nvimwiz", "neovim"), nil
+	}
+	return filepath.Join(h, ".local", "share", "nvimwiz", "neovim"), nil
 }
 
 func matchNeovimAsset(name string) bool {

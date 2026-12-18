@@ -3,8 +3,6 @@ package ui
 import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
-
-	"nvimwiz/internal/profile"
 )
 
 const (
@@ -194,10 +192,10 @@ func (w *Wizard) pageFeatures() tview.Primitive {
 
 	buttons := tview.NewForm()
 	buttons.AddButton("Back", func() { w.gotoPage("settings") })
-	buttons.AddButton("Save", func() { _ = profile.Save(w.p) })
+	buttons.AddButton("Save", func() { w.saveProfile() })
 	buttons.AddButton("Summary", func() {
 		w.p.Normalize(w.cat)
-		_ = profile.Save(w.p)
+		w.saveProfile()
 		w.gotoPage("summary")
 	})
 	buttons.AddButton("Quit", func() { w.app.Stop() })

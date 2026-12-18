@@ -23,6 +23,8 @@ func StatusForFeature(ctx context.Context, featureID string) (ToolStatus, bool) 
 		return status(ctx, "rg", []string{"--version"}, "BurntSushi", "ripgrep"), true
 	case "install.fd":
 		return status(ctx, "fd", []string{"--version"}, "sharkdp", "fd"), true
+	case "install.treesitter":
+		return status(ctx, "tree-sitter", []string{"--version"}, "tree-sitter", "tree-sitter"), true
 	default:
 		return ToolStatus{}, false
 	}

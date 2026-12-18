@@ -65,12 +65,12 @@ func (w *Wizard) pageBackups() tview.Primitive {
 			return
 		}
 		b := items[idx]
-	w.confirm("Restore", "Restore ~/.config/nvim from backup \""+b.ID+"\"?", func() {
-			if err := nvimcfg.RestoreBackupToDefault(b.ID, func(string) {}); err != nil {
+		w.confirm("Restore", "Restore this setup from backup \""+b.ID+"\"?", func() {
+			if err := nvimcfg.RestoreBackup(b.ID, func(string) {}); err != nil {
 				w.message("Restore", err.Error())
 				return
 			}
-			w.message("Restore", "Restored ~/.config/nvim from backup: "+b.ID)
+			w.message("Restore", "Restored setup from backup: "+b.ID)
 			items = reload()
 		})
 	})

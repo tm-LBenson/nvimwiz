@@ -72,7 +72,7 @@ How to verify
 - Run: nvim --version
 `,
 			Default: true,
-			Modules: []string{"install/neovim"},
+			Modules: []string{},
 		},
 		{
 			ID:       "install.ripgrep",
@@ -92,7 +92,7 @@ Repo
 How to verify
 - Run: rg --version`,
 			Default: true,
-			Modules: []string{"install/rg"},
+			Modules: []string{},
 		},
 		{
 			ID:       "install.fd",
@@ -112,7 +112,13 @@ Repo
 How to verify
 - Run: fd --version`,
 			Default: true,
-			Modules: []string{"install/fd"},
+			Modules: []string{},
+		},
+		{
+			ID: "install.treesitter", Category: "Install", Title: "Syntax parser tools",
+			Short:   "Install the tool used to build syntax highlighting.",
+			Long:    "Installs the Tree-sitter command-line tool for syntax highlighting. A C compiler must also be installed.",
+			Default: false,
 		},
 		{
 			ID:       "config.write",
@@ -133,7 +139,7 @@ Where it writes
 Why you want it
 - This is the step that actually applies your selections.`,
 			Default: true,
-			Modules: []string{"config/write"},
+			Modules: []string{},
 		},
 		{
 			ID:       "config.lazysync",
@@ -157,7 +163,7 @@ Repo
 - https://github.com/folke/lazy.nvim`,
 			Default:  true,
 			Requires: []string{"config.write"},
-			Modules:  []string{"config/lazysync"},
+			Modules:  []string{},
 		},
 		{
 			ID:       "core.dashboard",
@@ -175,7 +181,7 @@ Why you want it
 Tip
 - If you prefer a blank start, disable it and you'll land in an empty buffer.`,
 			Default: true,
-			Modules: []string{"core/dashboard"},
+			Modules: []string{"nvimwiz.modules.core.dashboard_projects"},
 		},
 		{
 			ID:       "core.telescope",
@@ -197,10 +203,11 @@ Repo
 - https://github.com/nvim-telescope/telescope.nvim`,
 			Default:  true,
 			Requires: []string{"install.ripgrep", "install.fd"},
-			Modules:  []string{"core/telescope"},
+			Modules:  []string{"nvimwiz.modules.core.telescope"},
 		},
 		{
 			ID:       "core.treesitter",
+			Requires: []string{"install.treesitter"},
 			Category: "Core",
 			Title:    "Treesitter",
 			Short:    "Better syntax highlighting and text objects.",
@@ -215,7 +222,7 @@ Why you want it
 Repo
 - https://github.com/nvim-treesitter/nvim-treesitter`,
 			Default: true,
-			Modules: []string{"core/treesitter"},
+			Modules: []string{"nvimwiz.modules.core.treesitter"},
 		},
 		{
 			ID:       "core.completion",
@@ -236,7 +243,7 @@ Repos
 - https://github.com/L3MON4D3/LuaSnip
 - https://github.com/rafamadriz/friendly-snippets`,
 			Default: true,
-			Modules: []string{"core/cmp"},
+			Modules: []string{"nvimwiz.modules.core.completion"},
 		},
 		{
 			ID:       "lsp.core",
@@ -259,7 +266,7 @@ Repo
 - https://github.com/neovim/nvim-lspconfig`,
 			Default:  true,
 			Requires: []string{"core.completion"},
-			Modules:  []string{"lsp/core"},
+			Modules:  []string{"nvimwiz.modules.lsp.core"},
 		},
 		{
 			ID:       "lsp.go",
@@ -277,7 +284,7 @@ Repo
 - https://github.com/golang/tools/tree/master/gopls`,
 			Default:  false,
 			Requires: []string{"lsp.core"},
-			Modules:  []string{"lsp/go"},
+			Modules:  []string{},
 		},
 		{
 			ID:       "lsp.python",
@@ -295,7 +302,7 @@ Repo
 - https://github.com/microsoft/pyright`,
 			Default:  false,
 			Requires: []string{"lsp.core"},
-			Modules:  []string{"lsp/python"},
+			Modules:  []string{},
 		},
 		{
 			ID:       "lsp.typescript",
@@ -315,7 +322,7 @@ Repo
 - https://github.com/typescript-language-server/typescript-language-server`,
 			Default:  false,
 			Requires: []string{"lsp.core"},
-			Modules:  []string{"lsp/typescript"},
+			Modules:  []string{},
 		},
 		{
 			ID:       "lsp.web",
@@ -339,7 +346,7 @@ Repos
 - https://github.com/microsoft/vscode-json-languageservice`,
 			Default:  false,
 			Requires: []string{"lsp.core"},
-			Modules:  []string{"lsp/web"},
+			Modules:  []string{},
 		},
 		{
 			ID:       "lsp.bash",
@@ -357,7 +364,7 @@ Repo
 - https://github.com/bash-lsp/bash-language-server`,
 			Default:  false,
 			Requires: []string{"lsp.core"},
-			Modules:  []string{"lsp/bash"},
+			Modules:  []string{},
 		},
 		{
 			ID:       "lsp.lua",
@@ -377,7 +384,7 @@ Repo
 - https://github.com/LuaLS/lua-language-server`,
 			Default:  true,
 			Requires: []string{"lsp.core"},
-			Modules:  []string{"lsp/lua"},
+			Modules:  []string{},
 		},
 		{
 			ID:       "extra.gitsigns",
@@ -394,7 +401,7 @@ Why you want it
 Repo
 - https://github.com/lewis6991/gitsigns.nvim`,
 			Default: true,
-			Modules: []string{"extras/gitsigns"},
+			Modules: []string{"nvimwiz.modules.extras.gitsigns"},
 		},
 		{
 			ID:       "extra.autopairs",
@@ -410,7 +417,7 @@ Why you want it
 Repo
 - https://github.com/windwp/nvim-autopairs`,
 			Default: true,
-			Modules: []string{"extras/autopairs"},
+			Modules: []string{"nvimwiz.modules.extras.autopairs"},
 		},
 		{
 			ID:       "extra.whichkey",
@@ -427,7 +434,7 @@ Why you want it
 Repo
 - https://github.com/folke/which-key.nvim`,
 			Default: true,
-			Modules: []string{"extras/whichkey"},
+			Modules: []string{"nvimwiz.modules.extras.whichkey"},
 		},
 		{
 			ID:       "extra.comment",
@@ -442,8 +449,8 @@ Why you want it
 
 Repo
 - https://github.com/numToStr/Comment.nvim`,
-			Default: true,
-			Modules: []string{"extras/comment"},
+			Default: false,
+			Modules: []string{"nvimwiz.modules.extras.comment"},
 		},
 		{
 			ID:       "extra.emmet",
@@ -462,9 +469,9 @@ Notes
 
 Repo
 - https://github.com/olrtg/nvim-emmet`,
-			Default:  true,
-			Requires: []string{"core.completion", "lsp.web"},
-			Modules:  []string{"extras/emmet"},
+			Default:  false,
+			Requires: []string{"core.completion"},
+			Modules:  []string{"nvimwiz.modules.extras.emmet"},
 		},
 		{
 			ID:       "extra.harpoon",
@@ -484,8 +491,8 @@ Notes
 
 Repo
 - https://github.com/ThePrimeagen/harpoon`,
-			Default: true,
-			Modules: []string{"extras/harpoon"},
+			Default: false,
+			Modules: []string{"nvimwiz.modules.extras.harpoon"},
 		},
 		{
 			ID:       "extra.terminal",
@@ -504,8 +511,8 @@ Notes
 
 Repo
 - https://github.com/akinsho/toggleterm.nvim`,
-			Default: true,
-			Modules: []string{"extras/toggleterm"},
+			Default: false,
+			Modules: []string{"nvimwiz.modules.extras.terminal"},
 		},
 	}
 
@@ -590,7 +597,7 @@ Tip
 
 Repo
 - https://github.com/folke/tokyonight.nvim`,
-					Modules: []string{"ui/themes/tokyonight"},
+					Modules: []string{"nvimwiz.modules.ui.theme_tokyonight"},
 				},
 				{
 					ID:    "catppuccin",
@@ -602,7 +609,7 @@ Repo
 
 Repo
 - https://github.com/catppuccin/nvim`,
-					Modules: []string{"ui/themes/catppuccin"},
+					Modules: []string{"nvimwiz.modules.ui.theme_catppuccin"},
 				},
 				{
 					ID:    "gruvbox",
@@ -614,7 +621,7 @@ Repo
 
 Repo
 - https://github.com/ellisonleao/gruvbox.nvim`,
-					Modules: []string{"ui/themes/gruvbox"},
+					Modules: []string{"nvimwiz.modules.ui.theme_gruvbox"},
 				},
 				{
 					ID:    "github_dark",
@@ -626,7 +633,7 @@ Repo
 
 Repo
 - https://github.com/projekt0n/github-nvim-theme`,
-					Modules: []string{"ui/themes/github"},
+					Modules: []string{"nvimwiz.modules.ui.theme_github"},
 				},
 				{
 					ID:    "rose_pine",
@@ -638,7 +645,7 @@ Repo
 
 Repo
 - https://github.com/rose-pine/neovim`,
-					Modules: []string{"ui/themes/rose_pine"},
+					Modules: []string{"nvimwiz.modules.ui.theme_rose_pine"},
 				},
 				{
 					ID:    "kanagawa",
@@ -650,7 +657,7 @@ Repo
 
 Repo
 - https://github.com/rebelot/kanagawa.nvim`,
-					Modules: []string{"ui/themes/kanagawa"},
+					Modules: []string{"nvimwiz.modules.ui.theme_kanagawa"},
 				},
 				{
 					ID:    "none",
@@ -697,7 +704,7 @@ Tradeoffs
 
 Repo
 - https://github.com/nvim-tree/nvim-tree.lua`,
-					Modules: []string{"ui/explorer/nvimtree"},
+					Modules: []string{"nvimwiz.modules.ui.explorer_nvimtree"},
 				},
 				{
 					ID:    "netrw",
@@ -715,7 +722,7 @@ Tradeoffs
 
 Docs
 - :help netrw`,
-					Modules: []string{"ui/explorer/netrw"},
+					Modules: []string{"nvimwiz.modules.ui.explorer_netrw"},
 				},
 				{
 					ID:    "none",
@@ -754,7 +761,7 @@ How to think about it
 
 Repo
 - https://github.com/nvim-lualine/lualine.nvim`,
-					Modules: []string{"ui/statusline/lualine"},
+					Modules: []string{"nvimwiz.modules.ui.statusline_lualine"},
 				},
 				{
 					ID:    "none",

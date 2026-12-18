@@ -2,7 +2,9 @@ package install
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 )
@@ -13,10 +15,29 @@ func verifyAssetIfPossible(ctx context.Context, policy string, rel ghRelease, as
 		return nil
 	}
 
+	if asset.Digest != "" {
+		expected, ok := strings.CutPrefix(asset.Digest, "sha256:")
+		digest, err := hex.DecodeString(expected)
+		if !ok || err != nil || len(digest) != 32 {
+			return fmt.Errorf("invalid SHA-256 digest for %s", asset.Name)
+		}
+		got, err := sha256File(filePath)
+		if err != nil {
+			return err
+		}
+		if !strings.EqualFold(got, expected) {
+			return fmt.Errorf("checksum verification failed for %s", asset.Name)
+		}
+		if log != nil {
+			log("Verified " + asset.Name)
+		}
+		return nil
+	}
 	cands := []string{
 		asset.Name + ".sha256",
 		asset.Name + ".sha256sum",
 		asset.Name + ".sha256.txt",
+		"sha256sum.txt", "shasum.txt", "checksums.txt", "SHA256SUMS", "SHA256SUMS.txt",
 	}
 
 	cs, ok := findAsset(rel, func(a ghAsset) bool {
@@ -91,4 +112,11 @@ func verifyAssetIfPossible(ctx context.Context, policy string, rel ghRelease, as
 		return nil
 	}
 	return errors.New("checksum verification failed for " + asset.Name)
+}
+
+func DownloadAsset(ctx context.Context, rel Release, asset Asset, dst, policy string, log func(string)) error {
+	if err := downloadFile(ctx, asset.BrowserDownloadURL, dst); err != nil {
+		return err
+	}
+	return verifyAssetIfPossible(ctx, policy, rel, asset, dst, log)
 }
