@@ -155,7 +155,7 @@ func (w *Wizard) showSettingsFieldHelp(fieldKey string) {
 		return
 	}
 
-	lines = append(lines, "", "Press Save to return to summary.")
+	lines = append(lines, "", "Use Tab to reach the buttons. Next opens Features.")
 	w.settingsInfo.SetText(strings.Join(lines, "\n"))
 }
 

@@ -12,7 +12,10 @@ jobs:
       - uses: actions/setup-go@v7.1.0
         with:
           go-version: '1.27.5'
+      - run: go build -ldflags '-X nvimwiz/internal/version.Version=v0.1.1' -o "$RUNNER_TEMP/nvimwiz-update-test" ./cmd/nvimwiz
       - run: go test ./...
+        env:
+          NVIMWIZ_UPDATE_TEST_BINARY: ${{ runner.temp }}/nvimwiz-update-test
       - run: go vet ./...
       - run: ./scripts/release.sh "$GITHUB_REF_NAME"
       - run: gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/checksums.txt --title "nvimwiz $GITHUB_REF_NAME" --generate-notes

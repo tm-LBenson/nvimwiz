@@ -18,6 +18,10 @@ func setFocusHelp(item tview.FormItem, onFocus func()) {
 		return
 	}
 
+	if p, ok := item.(interface{ SetFocusFunc(func()) *tview.Box }); ok {
+		p.SetFocusFunc(onFocus)
+	}
+
 	if p, ok := item.(mouseCapturer); ok {
 		p.SetMouseCapture(func(action tview.MouseAction, event *tcell.EventMouse) (tview.MouseAction, *tcell.EventMouse) {
 			onFocus()

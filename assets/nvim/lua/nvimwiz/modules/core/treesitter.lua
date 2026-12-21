@@ -21,11 +21,14 @@ function M.spec()
       vim.api.nvim_create_autocmd("FileType", {
         group = vim.api.nvim_create_augroup("nvimwiz_treesitter", {clear = true}),
         callback = function(args)
+          local buftype = vim.bo[args.buf].buftype
+          if buftype ~= "" and buftype ~= "help" then return end
           local lang = vim.treesitter.language.get_lang(vim.bo[args.buf].filetype)
-          if lang and pcall(vim.treesitter.language.add, lang) then
-            vim.treesitter.start(args.buf, lang)
-            vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-          end
+          if not lang then return end
+          local ok, available = pcall(vim.treesitter.language.add, lang)
+          if not ok or not available then return end
+          vim.treesitter.start(args.buf, lang)
+          vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
         end,
       })
     end,
@@ -33,7 +36,10 @@ function M.spec()
 end
 
 function M.install()
-  require("nvim-treesitter").install(M.parsers()):wait(300000)
+  local ok, err = pcall(function()
+    require("nvim-treesitter").install(M.parsers(), {max_jobs = 4}):wait(300000)
+  end)
+  if not ok then error("Syntax parser installation failed. Check your connection and choose Retry failed.\n" .. tostring(err), 0) end
   local installed = {}
   for _, name in ipairs(require("nvim-treesitter").get_installed()) do installed[name] = true end
   for _, name in ipairs(M.parsers()) do

@@ -2,6 +2,7 @@ package tasks
 
 import (
 	"context"
+	"errors"
 	"nvimwiz/internal/catalog"
 	"nvimwiz/internal/nvimcfg"
 	"nvimwiz/internal/profile"
@@ -53,4 +54,38 @@ func TestPluginSyncFailsWhenGeneratedConfigCannotLoad(t *testing.T) {
 		return
 	}
 	t.Fatal("sync task is missing")
+}
+
+func TestCancelledPlanDoesNotRunTheNextStep(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	ran := false
+	plan := []Task{
+		{Name: "first", Run: func(context.Context, *State, func(string)) error { cancel(); return nil }},
+		{Name: "second", Run: func(context.Context, *State, func(string)) error { ran = true; return nil }},
+	}
+	_, failed, err := RunFrom(ctx, plan, nil, 0, nil, nil)
+	if !errors.Is(err, context.Canceled) || failed != 1 || ran {
+		t.Fatalf("cancel did not stop the plan: failed=%d ran=%v err=%v", failed, ran, err)
+	}
+}
+
+func TestHTMLBrowserPreviewDoesNotRequireChawan(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	cat := catalog.Get()
+	p := profile.Default(cat)
+	for id := range p.Features {
+		p.Features[id] = false
+	}
+	p.Features["extra.html_preview"] = true
+	var output strings.Builder
+	task := Plan(p, cat)[0]
+	if err := task.Run(context.Background(), &State{}, func(line string) { output.WriteString(line) }); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(output.String(), "Browser preview works without it") {
+		t.Fatal("missing terminal dependency was not explained")
+	}
+	if err := task.Run(context.Background(), &State{}, nil); err != nil {
+		t.Fatal(err)
+	}
 }

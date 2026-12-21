@@ -88,39 +88,35 @@ func (w *Wizard) showNextSteps() {
 		return strings.Join(lines, "\n")
 	}
 
-	modal := tview.NewModal()
-	modal.SetTitle("Next steps")
-	modal.SetText(render(""))
-
-	buttons := []string{"Close"}
+	content := tview.NewTextView().SetText(render(""))
+	content.SetScrollable(true).SetWordWrap(true)
+	buttons := tview.NewForm().SetButtonsAlign(tview.AlignCenter)
 	if canLauncher && launcherName != "" {
-		buttons = []string{"Create launcher", "Close"}
-	}
-	modal.AddButtons(buttons)
-	modal.SetDoneFunc(func(_ int, label string) {
-		if label == "Close" {
-			w.pages.RemovePage("next_steps")
-			if w.applyButtons != nil {
-				w.app.SetFocus(w.applyButtons)
-			} else {
-				w.app.SetFocus(w.pages)
-			}
-			return
-		}
-		if label == "Create launcher" {
+		buttons.AddButton("Create launcher", func() {
 			path, err := env.CreateNvimAppLauncher(appName)
 			if err != nil {
-				modal.SetText(render("Launcher error: " + err.Error()))
-				w.app.SetFocus(modal)
+				content.SetText(render("Launcher error: " + err.Error())).ScrollToEnd()
 				return
 			}
 			launcherExists = true
 			launcherPath = path
-			modal.SetText(render("Launcher created: " + path))
-			w.app.SetFocus(modal)
+			content.SetText(render("Launcher created: " + path)).ScrollToEnd()
+		})
+	}
+	buttons.AddButton("Close", func() {
+		w.pages.RemovePage("next_steps")
+		if w.applyButtons != nil {
+			w.app.SetFocus(w.applyButtons)
+		} else {
+			w.app.SetFocus(w.pages)
 		}
 	})
 
-	w.pages.AddPage("next_steps", modal, true, true)
-	w.app.SetFocus(modal)
+	box := tview.NewFlex().SetDirection(tview.FlexRow)
+	box.SetBorder(true).SetTitle("Next steps")
+	box.AddItem(content, 0, 1, false)
+	box.AddItem(buttons, 3, 0, true)
+	w.tabBetween(box, buttons, content)
+	w.pages.AddPage("next_steps", overlayCentered(box, 72, 22), true, true)
+	w.app.SetFocus(buttons)
 }

@@ -85,7 +85,7 @@ Extract the archive, open its folder in Terminal, and run `./nvimwiz install`. T
 2. Keep **separate setup** selected for your first run. This keeps your existing Neovim configuration in place.
 3. Choose a preset. These are starting selections inspired by other Neovim setups, not installations of those projects.
 4. Choose **Next** and browse the feature categories. Select the theme, tools, and languages you want. Each item explains what it does.
-5. Choose **Next**, review your choices, and select **Apply**. Leave the wizard open until it finishes. The first run can take several minutes.
+5. Choose **Summary**, review your choices, and select **Apply**. Leave the wizard open until it finishes. The first run can take several minutes.
 6. Choose **Create launcher** when offered. With the default profile, open your new setup with:
 
 ```sh
@@ -97,6 +97,32 @@ The name uses a hyphen: `nvimwiz-default`.
 Inside Neovim, press Space, then `e` to open the file explorer. Space, then `ff` finds files, and Space, then `fg` searches their contents. Press `i` to type, Escape to stop typing, and type `:wq` followed by Enter to save and quit.
 
 To change your setup later, reopen nvimwiz, select the same profile, change your choices, and select **Apply** again. **Profiles** lets you keep several setups. **Backups** lets you restore a previous configuration.
+
+## Preview HTML and colored logs
+
+In the wizard, open **Extras**, turn on **HTML preview**, and choose **Apply**. Reopen your Neovim setup afterward.
+
+There are two ways to preview a saved HTML file:
+
+| Action | Keys | What opens |
+| --- | --- | --- |
+| Go Live | Space, then `hp` | A terminal preview beside your code |
+| Browser preview | Space, then `hb` | Your usual web browser |
+| Stop preview | Space, then `hs` | Closes the pane and stops the preview server |
+
+With the Lualine status bar selected, HTML files also show a clickable **Go Live** button. Click it again to stop. Right-click it to open the browser preview. You can also type `:GoLive`, `:GoLive browser`, or `:StopLive` and press Enter.
+
+The terminal pane needs [Chawan](https://chawan.net), a small terminal browser that supports HTML and CSS colors. On macOS with Homebrew:
+
+```sh
+brew install chawan
+```
+
+On Linux or WSL, follow [Chawan's installation instructions](https://chawan.net/doc/). Use version 0.5.4 or newer, and check that `cha --version` works in Terminal. If Chawan is missing, Go Live offers to use your normal browser. Browser preview needs neither Chawan nor Node.js.
+
+Open an `.html` or `.htm` file, then use Go Live. For a log containing HTML with another extension, type `:set filetype=html` first. Save changes with `:w` to refresh the preview. Changes to nearby CSS and JavaScript files also refresh it when saved in Neovim. Keep those files in the HTML file's folder or a folder inside it.
+
+The terminal pane shows text, basic layout, and colors. Page scripts and images are disabled there. Use browser preview for JavaScript, images, and full page layout. To navigate the terminal pane, move into it and press `i`; press Escape twice to return to Neovim controls. In normal mode, `q` closes the pane. The preview serves saved files from the HTML file's folder on this computer only, and stops when you quit Neovim.
 
 ## Updates
 
@@ -118,6 +144,7 @@ App updates become available when a release is published. Until the first releas
 - **A command is not found:** use its full path, such as `~/.local/bin/nvimwiz-default`. To use just the command name, add `export PATH="$HOME/.local/bin:$PATH"` to your shell's startup file, then reopen Terminal.
 - **A download or installation fails:** read the error in the Run screen, fix the missing requirement or connection, then choose **Retry failed**.
 - **Neovim opens without your selected features:** launch `nvimwiz-default`, rather than the regular `nvim` command. The default configuration folder is `~/.config/nvimwiz-default`. Run Apply again after updating an older installation.
+- **You need to save an error report:** in Neovim, run `:redir! > ~/nvimwiz-errors.txt`, then `:silent messages`, then `:redir END`. This saves the message history to `nvimwiz-errors.txt` in your home folder. `:w` saves the current buffer instead of the error history.
 - **You want your old setup back:** open **Backups** in Settings. Applying a change backs up the previous configuration before replacing it.
 
 ## Where your files go
@@ -138,6 +165,8 @@ Choosing **replace my regular setup** writes to `~/.config/nvim`. Managed mode r
 ## Development
 
 Run `go test ./...`, `go vet ./...`, and `./build.sh` before sharing a change. The tests cover generated configurations, dependencies, backups, archive extraction, and app updates. Neovim startup checks run when Neovim is installed.
+
+The wizard tests use keyboard and mouse input to check feature selections, profiles, backups, failed installs, and updates. CI also builds a native update fixture so the running-executable and update-button tests run on both Linux and macOS.
 
 Add feature modules under `assets/nvim/lua/nvimwiz/modules` and register their full Lua names in `internal/catalog/catalog.go`. Keep installer tasks out of the Lua module list.
 

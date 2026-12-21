@@ -216,22 +216,7 @@ func (w *Wizard) pageFeatures() tview.Primitive {
 	root.AddItem(help, 3, 0, false)
 	root.AddItem(buttons, 3, 0, true)
 
-	focusOrder := []tview.Primitive{categoryTabs, w.featureTable, w.detailView}
-	root.SetInputCapture(func(ev *tcell.EventKey) *tcell.EventKey {
-		if ev.Key() == tcell.KeyTab {
-			cur := w.app.GetFocus()
-			next := 0
-			for i, p := range focusOrder {
-				if p == cur {
-					next = (i + 1) % len(focusOrder)
-					break
-				}
-			}
-			w.app.SetFocus(focusOrder[next])
-			return nil
-		}
-		return ev
-	})
+	w.tabBetween(root, categoryTabs, w.featureTable, w.detailView, buttons)
 
 	return root
 }

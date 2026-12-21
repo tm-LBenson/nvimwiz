@@ -36,6 +36,7 @@ func (w *Wizard) pageSummary() tview.Primitive {
 	flex := tview.NewFlex().SetDirection(tview.FlexRow)
 	flex.AddItem(tv, 0, 1, false)
 	flex.AddItem(buttons, 3, 0, true)
+	w.tabBetween(flex, buttons, tv)
 
 	w.renderSummary()
 	return flex

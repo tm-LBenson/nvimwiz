@@ -56,6 +56,11 @@ func Plan(p profile.Profile, cat catalog.Catalog) []Task {
 		if len(missing) > 0 {
 			return fmt.Errorf("install these requirements first: %s. See the README for commands for your computer", strings.Join(missing, ", "))
 		}
+		if p.Features["extra.html_preview"] {
+			if _, err := exec.LookPath("cha"); err != nil && log != nil {
+				log("HTML preview: install Chawan (cha) for the terminal pane. Browser preview works without it. See the README.")
+			}
+		}
 		if p.Features["config.lazysync"] && !p.Features["install.neovim"] {
 			bin, err := exec.LookPath("nvim")
 			if err != nil {
@@ -187,6 +192,9 @@ func RunFrom(ctx context.Context, plan []Task, st *State, start int, log func(st
 		start = total
 	}
 	for i := start; i < total; i++ {
+		if err := ctx.Err(); err != nil {
+			return st, i, err
+		}
 		t := plan[i]
 		if log != nil {
 			log("== " + t.Name + " ==")

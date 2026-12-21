@@ -1,42 +1,21 @@
 local M = {}
 
 function M.spec()
-  return {
-    {
-      "ThePrimeagen/harpoon",
-      branch = "master",
-      dependencies = { "nvim-lua/plenary.nvim" },
-      config = function()
-        local ok, harpoon = pcall(require, "harpoon")
-        if not ok then
-          return
-        end
-
-        harpoon.setup({})
-
-        local mark_ok, mark = pcall(require, "harpoon.mark")
-        local ui_ok, ui = pcall(require, "harpoon.ui")
-        if not (mark_ok and ui_ok) then
-          return
-        end
-
-        vim.keymap.set("n", "<leader>ha", mark.add_file, { desc = "Harpoon: add file" })
-        vim.keymap.set("n", "<leader>hm", ui.toggle_quick_menu, { desc = "Harpoon: menu" })
-        vim.keymap.set("n", "<leader>h1", function()
-          ui.nav_file(1)
-        end, { desc = "Harpoon: file 1" })
-        vim.keymap.set("n", "<leader>h2", function()
-          ui.nav_file(2)
-        end, { desc = "Harpoon: file 2" })
-        vim.keymap.set("n", "<leader>h3", function()
-          ui.nav_file(3)
-        end, { desc = "Harpoon: file 3" })
-        vim.keymap.set("n", "<leader>h4", function()
-          ui.nav_file(4)
-        end, { desc = "Harpoon: file 4" })
-      end,
-    },
-  }
+  return {{
+    "ThePrimeagen/harpoon",
+    branch = "harpoon2",
+    dependencies = {"nvim-lua/plenary.nvim"},
+    config = function()
+      local harpoon = require("harpoon")
+      harpoon:setup({})
+      vim.keymap.set("n", "<leader>ha", function() harpoon:list():add() end, {desc = "Harpoon: add file"})
+      vim.keymap.set("n", "<leader>hm", function() harpoon.ui:toggle_quick_menu(harpoon:list()) end, {desc = "Harpoon: menu"})
+      for index = 1, 4 do
+        local slot = index
+        vim.keymap.set("n", "<leader>h" .. slot, function() harpoon:list():select(slot) end, {desc = "Harpoon: file " .. slot})
+      end
+    end,
+  }}
 end
 
 return M

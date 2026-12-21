@@ -25,7 +25,7 @@ func attachSettingsHelp(w *Wizard, form *tview.Form, key string) {
 }
 
 func (w *Wizard) pageSettings() tview.Primitive {
-	fieldWidth := 28
+	fieldWidth := 0
 
 	if w.settingsInfo == nil {
 		w.settingsInfo = tview.NewTextView().SetDynamicColors(true)
@@ -315,12 +315,13 @@ func (w *Wizard) pageSettings() tview.Primitive {
 	initializing = false
 	refresh()
 
-	left := tview.NewFlex().SetDirection(tview.FlexRow)
-	left.AddItem(fields, 0, 1, true)
-	left.AddItem(buttons, 7, 0, false)
-
 	main := tview.NewFlex()
-	main.AddItem(left, 0, 2, true)
+	main.AddItem(fields, 0, 2, true)
 	main.AddItem(w.settingsInfo, 0, 3, false)
-	return main
+	root := tview.NewFlex().SetDirection(tview.FlexRow)
+	root.AddItem(main, 0, 1, true)
+	root.AddItem(buttons, 3, 0, false)
+	w.tabBetween(root, fields, buttons, w.settingsInfo)
+
+	return root
 }

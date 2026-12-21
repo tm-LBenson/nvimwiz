@@ -91,6 +91,8 @@ func (w *Wizard) buildProfilesManagerView() tview.Primitive {
 	rebuildAfterSwitch := func() {
 		w.pages.RemovePage("settings")
 		w.pages.AddPage("settings", w.pageSettings(), true, false)
+		w.pages.SendToBack("settings")
+		w.pages.ShowPage("settings")
 
 		w.pages.RemovePage("features")
 		w.pages.AddPage("features", w.pageFeatures(), true, false)
@@ -212,9 +214,9 @@ func (w *Wizard) buildProfilesManagerView() tview.Primitive {
 
 	buttons.AddButton("New", func() {
 		showPrompt("New profile", "Name", "", func(name string) {
-			name = strings.TrimSpace(name)
+			name = profile.NormalizeName(name)
 			if name == "" {
-				showMessage("New profile", "Name cannot be empty")
+				showMessage("New profile", "Enter a name with letters or numbers")
 				return
 			}
 
@@ -251,7 +253,7 @@ func (w *Wizard) buildProfilesManagerView() tview.Primitive {
 		}
 		src := items[idx]
 		showPrompt("Clone profile", "New name", src+"-copy", func(dst string) {
-			dst = strings.TrimSpace(dst)
+			dst = profile.NormalizeName(dst)
 			if dst == "" {
 				showMessage("Clone profile", "Name cannot be empty")
 				return
@@ -275,7 +277,7 @@ func (w *Wizard) buildProfilesManagerView() tview.Primitive {
 			return
 		}
 		showPrompt("Rename profile", "New name", oldName, func(newName string) {
-			newName = strings.TrimSpace(newName)
+			newName = profile.NormalizeName(newName)
 			if newName == "" {
 				showMessage("Rename profile", "Name cannot be empty")
 				return
@@ -336,6 +338,7 @@ func (w *Wizard) buildProfilesManagerView() tview.Primitive {
 	wrap.SetTitle("Profile manager")
 	wrap.AddItem(flex, 0, 1, true)
 	wrap.AddItem(buttons, 3, 0, false)
+	w.tabBetween(wrap, list, detail, buttons)
 
 	reload("")
 

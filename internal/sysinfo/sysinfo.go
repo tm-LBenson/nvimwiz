@@ -36,7 +36,7 @@ func Collect() Info {
 	}
 	readOSRelease(&info)
 	info.PackageManagers = detectPackageManagers()
-	for _, k := range []string{"git", "curl", "tar", "unzip", "sha256sum", "nvim", "rg", "fd", "node", "python3", "go", "java"} {
+	for _, k := range []string{"git", "curl", "tar", "unzip", "sha256sum", "nvim", "rg", "fd", "node", "python3", "go", "java", "cha"} {
 		info.Tools[k] = detectTool(k)
 	}
 	return info
@@ -87,6 +87,8 @@ func versionCmd(name string) []string {
 		return []string{"node", "--version"}
 	case "java":
 		return []string{"java", "-version"}
+	case "cha":
+		return []string{"cha", "--version"}
 	default:
 		return nil
 	}

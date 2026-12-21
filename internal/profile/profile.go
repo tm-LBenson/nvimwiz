@@ -573,6 +573,10 @@ func sanitizeAppName(value string) string {
 	return res
 }
 
+func NormalizeName(value string) string {
+	return sanitizeProfileName(value)
+}
+
 func sanitizeProfileName(value string) string {
 	value = strings.TrimSpace(strings.ToLower(value))
 	value = strings.ReplaceAll(value, " ", "-")

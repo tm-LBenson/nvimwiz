@@ -87,6 +87,7 @@ func (w *Wizard) pageBackups() tview.Primitive {
 	wrap := tview.NewFlex().SetDirection(tview.FlexRow)
 	wrap.AddItem(flex, 0, 1, true)
 	wrap.AddItem(buttons, 3, 0, true)
+	w.tabBetween(wrap, list, detail, buttons)
 	return wrap
 }
 

@@ -179,3 +179,62 @@ vim.cmd("qa!")
 		t.Fatalf("%s: %v", output, err)
 	}
 }
+
+func TestTreesitterSkipsPluginPanelsAndMissingParsers(t *testing.T) {
+	nvim, err := exec.LookPath("nvim")
+	if err != nil {
+		t.Skip("Neovim is not installed")
+	}
+	p, cat, root := setupProfile(t)
+	for _, key := range []string{"XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"} {
+		t.Setenv(key, t.TempDir())
+	}
+	if err := Write(p, cat, nil); err != nil {
+		t.Fatal(err)
+	}
+	script, err := filepath.Abs(filepath.Join("testdata", "treesitter.lua"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(nvim, "--headless", "-u", "NONE", "-l", script, root)
+	cmd.Dir = t.TempDir()
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%s: %v", output, err)
+	}
+}
+
+func TestHTMLPreviewServesAndRefreshesSavedFiles(t *testing.T) {
+	testHTMLPreview(t, "html_preview.lua")
+}
+
+func TestHTMLTerminalPreviewLifecycle(t *testing.T) {
+	if _, err := exec.LookPath("cha"); err != nil {
+		t.Skip("Chawan is not installed")
+	}
+	testHTMLPreview(t, "html_preview_terminal.lua")
+}
+
+func testHTMLPreview(t *testing.T, fixture string) {
+	t.Helper()
+	nvim, err := exec.LookPath("nvim")
+	if err != nil {
+		t.Skip("Neovim is not installed")
+	}
+	p, cat, root := setupProfile(t)
+	p.Features["extra.html_preview"] = true
+	for _, key := range []string{"XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"} {
+		t.Setenv(key, t.TempDir())
+	}
+	if err := Write(p, cat, nil); err != nil {
+		t.Fatal(err)
+	}
+	script, err := filepath.Abs(filepath.Join("testdata", fixture))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(nvim, "--headless", "-u", "NONE", "-l", script, root, t.TempDir())
+	cmd.Dir = t.TempDir()
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%s: %v", output, err)
+	}
+}

@@ -470,7 +470,7 @@ Notes
 Repo
 - https://github.com/olrtg/nvim-emmet`,
 			Default:  false,
-			Requires: []string{"core.completion"},
+			Requires: []string{"lsp.core"},
 			Modules:  []string{"nvimwiz.modules.extras.emmet"},
 		},
 		{
@@ -513,6 +513,29 @@ Repo
 - https://github.com/akinsho/toggleterm.nvim`,
 			Default: false,
 			Modules: []string{"nvimwiz.modules.extras.terminal"},
+		},
+		{
+			ID:       "extra.html_preview",
+			Category: "Extras",
+			Title:    "HTML preview",
+			Short:    "Go Live in a terminal pane or your web browser.",
+			Long: `Preview HTML pages and colored HTML logs beside your code.
+
+- Go Live opens a terminal browser pane using Chawan.
+- Browser preview opens the same page in your normal web browser.
+- Both previews refresh when you save HTML, CSS, or JavaScript.
+- The Go Live button appears in the Lualine status bar for HTML files.
+
+Keys
+- Space hp: Go Live or stop the preview.
+- Space hb: open the browser preview.
+- Space hs: stop all previews.
+
+Terminal preview needs Chawan (the cha command). On macOS, install it with brew install chawan. Browser preview works without Chawan or Node.js.
+
+The terminal pane supports basic HTML/CSS colors and layout. Use the browser preview for full web-page rendering.`,
+			Default: false,
+			Modules: []string{"nvimwiz.modules.extras.html_preview"},
 		},
 	}
 

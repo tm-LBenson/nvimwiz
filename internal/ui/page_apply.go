@@ -60,6 +60,7 @@ func (w *Wizard) pageApply() tview.Primitive {
 	wrap.AddItem(w.logView, 0, 1, false)
 	wrap.AddItem(w.progressView, 3, 0, false)
 	wrap.AddItem(w.applyButtons, 3, 0, true)
+	w.tabBetween(wrap, w.applyButtons, w.logView)
 	return wrap
 }
 
@@ -147,12 +148,12 @@ func (w *Wizard) startApplyFrom(startIndex int, reset bool) {
 	}
 
 	go func(startAt int, total int) {
-		defer atomic.StoreInt32(&applyRunning, 0)
 		defer cancel()
 		start := time.Now()
 		st, failedAt, err := tasks.RunFrom(ctx, w.taskPlan, w.taskState, startAt, logFn, progressFn)
 		dur := time.Since(start).Round(time.Second)
 		w.app.QueueUpdateDraw(func() {
+			atomic.StoreInt32(&applyRunning, 0)
 			w.taskState = st
 			w.applyCancel = nil
 			if err != nil {

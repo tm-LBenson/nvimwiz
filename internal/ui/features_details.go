@@ -62,6 +62,8 @@ func beginnerNote(id, title string) string {
 	low := strings.ToLower(title + " " + id)
 
 	switch {
+	case id == "extra.html_preview":
+		return "Shows a saved HTML page or colored HTML log beside your code. The terminal pane needs Chawan; full browser preview uses your usual web browser."
 	case strings.Contains(low, "telescope"):
 		return "Telescope is a fast finder. Use it to open files, search text (grep), and jump around your project without a mouse."
 	case strings.Contains(low, "treesitter"):

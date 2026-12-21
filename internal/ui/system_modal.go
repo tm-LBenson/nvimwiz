@@ -38,8 +38,9 @@ func (w *Wizard) showSystemModal() {
 	box.SetTitle("System")
 	box.AddItem(content, 0, 1, true)
 	box.AddItem(buttons, 3, 0, false)
+	w.tabBetween(box, content, buttons)
 
-	view := overlayCentered(box, 90, 26)
+	view := overlayCentered(box, 70, 22)
 	w.pages.AddPage(pageName, view, true, true)
 	w.app.SetFocus(content)
 }

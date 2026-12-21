@@ -1,0 +1,53 @@
+vim.opt.rtp:prepend(assert(arg[1]))
+local root = assert(arg[2])
+vim.fn.mkdir(root, "p")
+local source = root .. "/colored # café.log"
+local original = '<html><body><p style="color:#ff0000">FAILED</p><p style="color:#00ff00">PASSED</p><p id="js">SCRIPTOFF</p><script>document.getElementById("js").textContent="SCRIPTON";</script></body></html>'
+vim.fn.writefile({original}, source)
+vim.cmd.edit(vim.fn.fnameescape(source))
+vim.bo.filetype = "html"
+local editing = vim.api.nvim_get_current_win()
+local preview = require("nvimwiz.modules.extras.html_preview")
+preview.setup()
+vim.api.nvim_buf_set_lines(0, 0, -1, false, {(original:gsub("FAILED", "UPDATED"))})
+preview.open()
+local active = assert(preview.state())
+local function rendered(word)
+  return active.buf and vim.api.nvim_buf_is_valid(active.buf) and table.concat(vim.api.nvim_buf_get_lines(active.buf, 0, -1, false), "\n"):find(word, 1, true) ~= nil
+end
+local function wait(word)
+  assert(vim.wait(10000, function() return rendered(word) end, 20), "terminal did not render " .. word)
+end
+wait("PASSED")
+assert(rendered("FAILED") and not rendered("UPDATED"), "preview wrote unsaved source changes")
+assert(rendered("SCRIPTOFF") and not rendered("SCRIPTON"), "terminal ran a page script")
+assert(vim.bo.modified, "preview cleared source modifications")
+assert(vim.api.nvim_get_current_win() == editing, "preview took editing focus")
+vim.cmd("write")
+wait("UPDATED")
+local job, temp, win = active.job, active.temp, active.win
+vim.api.nvim_win_close(win, true)
+assert(vim.wait(3000, function() return preview.state() == nil end, 20), "closing pane left preview running")
+assert(vim.fn.isdirectory(temp) == 0, "temporary files leaked")
+assert(vim.fn.jobwait({job}, 3000)[1] ~= -1, "Chawan job leaked")
+assert(active.listener:is_closing(), "listener leaked after closing pane")
+preview.open()
+active = assert(preview.state())
+wait("UPDATED")
+local browser_url
+vim.ui.open = function(url) browser_url = url; return {} end
+preview.open("browser")
+assert(browser_url == active.url and active.browser, "browser did not share terminal preview server")
+vim.api.nvim_buf_delete(active.buf, {force = true})
+assert(vim.wait(3000, function() return active.buf == nil end, 20), "wiping terminal did not clean up its job")
+assert(preview.state() == active and not active.stopped, "closing terminal stopped active browser preview")
+preview.stop()
+assert(active.listener:is_closing() and not preview.state(), "StopLive leaked shared server")
+preview.stop()
+preview.open()
+active = assert(preview.state())
+wait("UPDATED")
+vim.api.nvim_exec_autocmds("VimLeavePre", {})
+assert(not preview.state() and active.listener:is_closing(), "quit did not stop preview")
+print("Real Chawan: colored HTML log, scripts disabled, unsaved edits, save-to-refresh, pane close, shared browser, and quit passed")
+vim.cmd("qa!")
